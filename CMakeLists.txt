@@ -29,9 +29,9 @@ if(_ninfer_architecture_count EQUAL 0 OR NOT _ninfer_architecture_count EQUAL _n
     "'${CMAKE_CUDA_ARCHITECTURES}'")
 endif()
 foreach(_ninfer_architecture IN LISTS _ninfer_architectures)
-  if(NOT _ninfer_architecture MATCHES "^(60|61|70|75|80|86|89|120a)$")
+  if(NOT _ninfer_architecture MATCHES "^(60|61|70|75|80|86|89|120a|121a)$")
     message(FATAL_ERROR
-      "NInfer supports CMAKE_CUDA_ARCHITECTURES of 60, 61, 70, 75, 80, 86, 89 and 120a, alone or as a list; "
+      "NInfer supports CMAKE_CUDA_ARCHITECTURES of 60, 61, 70, 75, 80, 86, 89, 120a and 121a (GB10), alone or as a list; "
       "got '${CMAKE_CUDA_ARCHITECTURES}'")
   endif()
 endforeach()
@@ -53,12 +53,12 @@ if("80" IN_LIST _ninfer_architectures OR "86" IN_LIST _ninfer_architectures OR
    "89" IN_LIST _ninfer_architectures)
   set(NINFER_ARCH_AMPERE ON)
 endif()
-if("120a" IN_LIST _ninfer_architectures)
+if("120a" IN_LIST _ninfer_architectures OR "121a" IN_LIST _ninfer_architectures)
   set(NINFER_ARCH_BLACKWELL ON)
 endif()
 if((NINFER_ARCH_PASCAL OR NINFER_ARCH_VOLTA) AND NINFER_ARCH_BLACKWELL)
   message(FATAL_ERROR
-    "60/61/70 and 120a need different CUDA releases (12.x and 13.1 or newer) and cannot share a build")
+    "60/61/70 and 120a/121a need different CUDA releases (12.x and 13.x) and cannot share a build")
 endif()
 
 project(ninfer LANGUAGES C CXX CUDA)
@@ -76,10 +76,15 @@ endif()
 # test included. With 12.9 the NVFP4 small-T attention kernels still go wrong, with no change in
 # the sources: a wide verification's split reduce reads from a wild address, and two requests
 # decoded together over an NVFP4 KV cache draw from corrupt logits. CUDA 13.1 builds them correctly.
-if(NINFER_ARCH_BLACKWELL AND CMAKE_CUDA_COMPILER_VERSION VERSION_LESS 13.1)
+# GB10 (sm_121a) is validated with CUDA 13.0; the 13.1 floor below applies to 120a only.
+if("120a" IN_LIST _ninfer_architectures AND CMAKE_CUDA_COMPILER_VERSION VERSION_LESS 13.1)
   message(FATAL_ERROR
     "A build with 120a needs CUDA 13.1 or newer; CUDA ${CMAKE_CUDA_COMPILER_VERSION} miscompiles "
     "sm_120a kernels")
+endif()
+if("121a" IN_LIST _ninfer_architectures AND CMAKE_CUDA_COMPILER_VERSION VERSION_LESS 13.0)
+  message(FATAL_ERROR
+    "A build with 121a (GB10) needs CUDA 13.0 or newer; got CUDA ${CMAKE_CUDA_COMPILER_VERSION}")
 endif()
 
 # CUDA 13.2.0 and 13.2.1 (nvcc 13.2.51 and 13.2.78) miscompile ggml's IQ1_S, IQ2_S and IQ3_S
@@ -111,8 +116,8 @@ endif()
 # always takes the compatibility path.
 option(NINFER_SM120_NATIVE
        "On a 120a build, compile upstream's native routes instead of the mma.sync path" OFF)
-if(NINFER_SM120_NATIVE AND NOT CMAKE_CUDA_ARCHITECTURES STREQUAL "120a")
-  message(FATAL_ERROR "NINFER_SM120_NATIVE requires CMAKE_CUDA_ARCHITECTURES=120a")
+if(NINFER_SM120_NATIVE AND NOT (CMAKE_CUDA_ARCHITECTURES STREQUAL "120a" OR CMAKE_CUDA_ARCHITECTURES STREQUAL "121a"))
+  message(FATAL_ERROR "NINFER_SM120_NATIVE requires CMAKE_CUDA_ARCHITECTURES=120a or 121a")
 endif()
 if(NOT NINFER_SM120_NATIVE)
   set(NINFER_COMPAT_PATH ON)
@@ -121,8 +126,8 @@ else()
   set(NINFER_COMPAT_PATH OFF)
 endif()
 # The tiers this binary carries code for (src/ops/common/device_tier.h): Pascal (60, 61), Volta
-# (70), Turing (75), Ampere (80, 86, 89) and Blackwell (120a). Host code asks a device's tier at
-# run time; device code selects instructions by __CUDA_ARCH__ (NINFER_PASCAL_DEVICE,
+# (70), Turing (75), Ampere (80, 86, 89) and Blackwell (120a, 121a GB10). Host code asks a device's
+# tier at run time; device code selects instructions by __CUDA_ARCH__ (NINFER_PASCAL_DEVICE,
 # NINFER_SM70_DEVICE, NINFER_SM75_DEVICE).
 if(NINFER_ARCH_PASCAL)
   add_compile_definitions(NINFER_TIER_PASCAL=1)
@@ -151,10 +156,10 @@ option(NINFER_TMA_STAGING "Pass NVFP4 TMA descriptors through device memory, as 
 if(WIN32 OR NINFER_TMA_STAGING)
   add_compile_definitions(NINFER_TMA_STAGED_DESCRIPTORS=1)
 endif()
-option(NINFER_PDL "On a 120a build, launch decode-graph kernels as programmatic dependents" OFF)
+option(NINFER_PDL "On a 120a/121a build, launch decode-graph kernels as programmatic dependents" OFF)
 if(NINFER_PDL)
-  if(NOT CMAKE_CUDA_ARCHITECTURES STREQUAL "120a")
-    message(FATAL_ERROR "NINFER_PDL requires CMAKE_CUDA_ARCHITECTURES=120a")
+  if(NOT (CMAKE_CUDA_ARCHITECTURES STREQUAL "120a" OR CMAKE_CUDA_ARCHITECTURES STREQUAL "121a"))
+    message(FATAL_ERROR "NINFER_PDL requires CMAKE_CUDA_ARCHITECTURES=120a or 121a")
   endif()
   add_compile_definitions(NINFER_PDL=1)
 endif()

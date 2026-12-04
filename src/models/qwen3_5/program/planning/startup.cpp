@@ -1696,7 +1696,8 @@ void validate_target_options(const execution::Parameters& parameters, DeviceCont
     // 12.0 is admitted alongside the qualified capabilities: consumer Blackwell runs the same
     // warp-level mma.sync schedules this family is written against, with the same 100 KiB of shared
     // memory per SM. The occupancy and split-k choices are still the sm_86 ones, so the card is
-    // supported here in the sense of running correctly, not of being tuned for. 7.0 (Tesla V100)
+    // supported here in the sense of running correctly, not of being tuned for. GB10 (12.1, sm_121a)
+    // runs the same consumer-Blackwell code. 7.0 (Tesla V100)
     // runs Volta's code, whose kernels emulate the Ampere warp primitives. 7.5 needs Turing's code
     // (a build with 75 among its architectures), whose kernels avoid the sm_80 instructions and fit
     // its 64 KiB of shared memory.
@@ -1705,15 +1706,15 @@ void validate_target_options(const execution::Parameters& parameters, DeviceCont
         const RankContext& context = device.rank(rank);
         const int capability       = context.compute_capability();
         if (capability == 70 || capability == 80 || capability == 86 || capability == 89 ||
-            capability == 120 ||
+            capability == 120 || capability == 121 ||
             ((capability == 60 || capability == 61) &&
              ops::device_tier(context.device) == ops::DeviceTier::Pascal) ||
             (capability == 75 && ops::device_tier(context.device) == ops::DeviceTier::Turing)) {
             continue;
         }
         std::string message =
-            "Qwen3.5 family runtime requires compute capability 6.0, 6.1, 7.0, 7.5, 8.0, 8.6, 8.9 "
-            "or 12.0 (6.0/6.1 need 60/61 and 7.5 needs 75 among CMAKE_CUDA_ARCHITECTURES)";
+            "Qwen3.5 family runtime requires compute capability 6.0, 6.1, 7.0, 7.5, 8.0, 8.6, 8.9, "
+            "12.0 or 12.1 (6.0/6.1 need 60/61 and 7.5 needs 75 among CMAKE_CUDA_ARCHITECTURES)";
         if (device.model_parallel()) {
             message += "; CUDA device " + std::to_string(context.device) + " has " +
                        std::to_string(capability / 10) + "." + std::to_string(capability % 10);
