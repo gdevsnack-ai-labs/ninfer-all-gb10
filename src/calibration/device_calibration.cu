@@ -508,7 +508,12 @@ SyntheticWeight gguf_vector_weight(QType qtype, std::int32_t n, std::int32_t k,
             std::memcpy(host.data() + base + 2, &dmin, sizeof(dmin));
         }
     }
-    SyntheticWeight result{DeviceBuffer(static_cast<std::size_t>(bytes)), {}};
+    // Zero bytes past the last block, as a device-resident bank keeps them: the MXFP4 decoder
+    // covers a 17-byte block at any byte offset with five aligned words, reading up to three bytes
+    // past it (ggml_bridge_vec.cuh).
+    constexpr std::size_t kTail = 16;
+    host.resize(static_cast<std::size_t>(bytes) + kTail, 0);
+    SyntheticWeight result{DeviceBuffer(host.size()), {}};
     result.storage.copy_from_host(host.data(), host.size());
     Weight& weight         = result.weight;
     weight.payload         = result.storage.p;
