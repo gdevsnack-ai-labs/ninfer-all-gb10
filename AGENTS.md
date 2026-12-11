@@ -142,7 +142,7 @@ reuse published weights and the published IQ4 table when adding MTP. Disk reside
 page cache. An additional application-managed RAM cache of experts is not part of this delivery.
 Keep the bounded transfer buffers and the device expert cache.
 This line builds for **`sm_86`** (the RTX 30 series; that build also runs the RTX 40 series),
-`sm_89`, `120a` (the RTX 50 series and RTX PRO 6000 Blackwell, CUDA 13.1 or newer except 13.2.0 and 13.2.1) and `sm_75`
+`sm_89`, `120a` (the RTX 50 series and RTX PRO 6000 Blackwell, CUDA 13.1 or newer except 13.2.0 and 13.2.1), `121a` (DGX Spark / GB10, CUDA 13.0 or newer) and `sm_75`
 (Turing: the TITAN RTX and RTX 20 series, Turing forms of the sm_80 instructions and Turing shapes
 of the kernels past its 64 KiB of shared memory, `docs/maintainer/build-system.md`), with `sm_80`
 (A100 class: device profiles calibrated, not benchmarked), `sm_70` (Tesla V100, CUDA 12.x only, its own small-T,
@@ -152,11 +152,14 @@ the native Debian 13 archives as `cuda12.9` (`60;61;70;75;80;86;89`) and `cuda13
 behind Toolkit-independent launchers, selecting one backend per process. It was tuned on the **NVIDIA
 GeForce RTX 3090** (24 GB) first, and each card's kernel routes now come from its measured device
 profile, built in for every card the Profile column of `docs/gpus.md` marks, from Pascal
-to Blackwell. Upstream (`Neroued/ninfer`) targets `sm_120a` on RTX
-5090 with native routes that this line's `120a` build does not compile by default; its schedules,
-route tables and published measurements are not authoritative here -- every route table this fork
-inherited and re-measured on sm_86 turned out to be wrong by 12-41%. Treat an upstream tuning
-constant as a hypothesis until measured on the card in question. Windows builds and their
+to Blackwell. `iamwavecut/ninfer-all` is the canonical line of this work: it consolidates the fork
+family's features, and no other repository's schedules, route tables or published measurements are
+authoritative here -- every route table this line inherited and re-measured on sm_86 turned out to
+be wrong by 12-41%. Treat any inherited tuning constant as a hypothesis until measured on the card
+in question. GB10 (`121a`) support is this line's own work: the published `iamwavecut/ninfer-all`
+master does not carry it, so it lives only in the local GB10 commits
+(`build(gb10): support sm_121a and compute capability 12.1`) and must not be dropped as redundant
+when reconciling with GitHub. Windows builds and their
 toolchain constraints are in `docs/build-windows.md`; this repository has no Windows test host and
 the Native release workflow builds native multi-architecture executables but does not run GPU inference.
 
