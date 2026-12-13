@@ -124,3 +124,24 @@ re-measured:
 No regression was measured in the steady state. The differences (+1% to +9%) are small and mostly
 within the run-to-run variance noted above; the first plain run after the build (61.7 tok/s) is a
 cold-start outlier, the following two runs are the steady state.
+
+## 7. N-gram table row format: IQ4_NL vs Q8_0
+
+Same model and flags, only the n-gram table changed
+(`ninfer-perplexity --corpus <heldout manifest> --quick`; 391,000 scored tokens, KV int8,
+context/stride 4096/2048):
+
+| | IQ4_NL (11.5 GB) | Q8_0 (21.8 GB) |
+|---|---|---|
+| overall perplexity | 4.66025 | 4.65806 |
+| arxiv | 6.968 | 6.972 |
+| github_code | 2.1554 | 2.1548 |
+| own_code | 2.3238 | 2.3253 |
+| synthetic_chat | 4.384 | 4.371 |
+| wikipedia_en | 6.183 | 6.191 |
+| wikipedia_zh | 10.792 | 10.770 |
+| score rate | 1096 tok/s | 1073 tok/s |
+
+The overall difference is 0.05%, and the per-domain differences (up to ~0.3%) do not agree in
+direction; both are within quantization noise. On this device the two formats perform the same,
+so the default is IQ4_NL, which uses half the memory.
