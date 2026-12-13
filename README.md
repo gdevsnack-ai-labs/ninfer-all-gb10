@@ -41,6 +41,9 @@ nothing here depends on them.)
 
 ## Model
 
+Model artifacts are not included in this repository; download them separately from
+Hugging Face (below).
+
 The measurements use `Qwen4-35B-A3B-NVFP4-Abliterated-ninfer-v3.ninfer` (23.4 GB,
 [WaveCut/Qwen4-35B-A3B-NVFP4-Abliterated-NInfer-v3](https://huggingface.co/WaveCut/Qwen4-35B-A3B-NVFP4-Abliterated-NInfer-v3))
 with its n-gram table, `Qwen4-35B-A3B-ngram-table-IQ4_NL-ninfer-v3.ninfer` (11.5 GB) or
