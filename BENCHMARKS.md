@@ -107,3 +107,20 @@ succeeds with the model, the KV window and the n-gram table on one device.
 ./build/apps/ninfer <model> --ngram-table <table> --prompt '<prompt>' --max-new 128 --greedy \
   --no-thinking --spec mtp --draft-tokens 3 --lm-head-draft
 ```
+
+## 6. Re-measured after the ninfer-all update (2026-12-13)
+
+After rebasing the GB10 commits onto ninfer-all master `218ea0142` (93 commits, among them
+Qwen4 streaming-KV, KV budget and MTP verification fixes), the same configurations were
+re-measured:
+
+| Configuration | Before | After |
+|---|---|---|
+| code prompt, no speculation, 128 new | 112.4 | 114.4 / 115.5 (one cold-start run at 61.7) |
+| code prompt, MTP 3 drafts + proposal head | 131.5 / 130.1 | 132.4 / 132.0 / 131.9 |
+| 102k prompt, MTP 3 drafts + head | prefill 2.95k, decode 74.0 | prefill 3.13k, decode 80.9 |
+| concurrency 4, aggregate | 185.7 | 188.7 |
+
+No regression was measured in the steady state. The differences (+1% to +9%) are small and mostly
+within the run-to-run variance noted above; the first plain run after the build (61.7 tok/s) is a
+cold-start outlier, the following two runs are the steady state.
